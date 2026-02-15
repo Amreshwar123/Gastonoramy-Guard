@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gastronomy Guard - Medical Nutrition Intelligence</title>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- Plotly.js for molecular visualization -->
+    <script src="https://cdn.plot.ly/plotly-2.27.1.min.js"></script>
+    
+    <!-- Chart.js for nutrition dashboard -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <script src="app.js"></script>
+</head>
+<body>
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="logo">
+            <i class="fas fa-dna"></i>
+            <h1>GASTRONOMY GUARD</h1>
+        </div>
+        
+        <div class="profile-section">
+            <h3><i class="fas fa-user-md"></i> Clinical Profile</h3>
+            
+            <div class="input-group">
+                <label>Profession</label>
+                <input type="text" id="profession" placeholder="e.g., Nutritionist" value="Clinical Dietitian">
+            </div>
+            
+            <div class="input-group">
+                <label>Height (cm)</label>
+                <input type="number" id="height" value="170" min="50" max="250" step="1">
+            </div>
+            
+            <div class="input-group">
+                <label>Weight (kg)</label>
+                <input type="number" id="weight" value="70" min="20" max="300" step="0.1">
+            </div>
+            
+            <div class="bmi-display">
+                <div class="bmi-value" id="bmiValue">24.2</div>
+                <div class="bmi-category" id="bmiCategory">Normal Weight</div>
+            </div>
+            
+            <h3><i class="fas fa-allergies"></i> Allergies</h3>
+            <div class="allergies-container" id="allergiesContainer">
+                <label class="allergy-item">
+                    <input type="checkbox" value="Dairy"> Dairy
+                </label>
+                <label class="allergy-item">
+                    <input type="checkbox" value="Gluten"> Gluten
+                </label>
+                <label class="allergy-item">
+                    <input type="checkbox" value="Eggs"> Eggs
+                </label>
+                <label class="allergy-item">
+                    <input type="checkbox" value="Soy"> Soy
+                </label>
+                <label class="allergy-item">
+                    <input type="checkbox" value="Fish"> Fish
+                </label>
+                <label class="allergy-item">
+                    <input type="checkbox" value="Shellfish"> Shellfish
+                </label>
+                <label class="allergy-item">
+                    <input type="checkbox" value="Tree Nuts"> Tree Nuts
+                </label>
+                <label class="allergy-item">
+                    <input type="checkbox" value="Peanuts"> Peanuts
+                </label>
+            </div>
+        </div>
+        
+        <div class="mode-toggle">
+            <h3><i class="fas fa-thermometer-half"></i> Clinical Modes</h3>
+            <button class="mode-btn" id="normalMode" onclick="setMode('normal')">
+                <i class="fas fa-flask"></i> Standard Lab Mode
+            </button>
+            <button class="mode-btn pcod" id="pcodMode" onclick="setMode('pcod')">
+                <i class="fas fa-female"></i> PCOD/PCOS Mode
+            </button>
+            <button class="mode-btn infant" id="infantMode" onclick="setMode('infant')">
+                <i class="fas fa-baby"></i> Infant Mode
+            </button>
+        </div>
+        
+        <div class="api-status" id="apiStatus">
+            <div class="status-dot"></div>
+            <span>Checking API Connection...</span>
+        </div>
+    </aside>
+    
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+        <!-- Navigation Tabs -->
+        <nav class="nav-tabs">
+            <button class="nav-tab active" onclick="switchTab('discovery')">
+                <i class="fas fa-search"></i> Recipe Discovery
+            </button>
+            <button class="nav-tab" onclick="switchTab('molecular')">
+                <i class="fas fa-dna"></i> Molecular Matchmaker
+            </button>
+            <button class="nav-tab" onclick="switchTab('nutrition')">
+                <i class="fas fa-chart-line"></i> Nutrition Dashboard
+            </button>
+            <button class="nav-tab" onclick="switchTab('mealplan')">
+                <i class="fas fa-calendar-alt"></i> Meal Planning
+            </button>
+        </nav>
+        
+        <!-- RECIPE DISCOVERY TAB -->
+        <div id="discovery" class="tab-pane active">
+            <div class="filters-bar">
+                <span class="filter-chip" onclick="toggleFilter('keto')" id="filterKeto">
+                    <i class="fas fa-fire"></i> Keto
+                </span>
+                <span class="filter-chip" onclick="toggleFilter('vegan')" id="filterVegan">
+                    <i class="fas fa-seedling"></i> Vegan
+                </span>
+                <span class="filter-chip" onclick="toggleFilter('omad')" id="filterOmad">
+                    <i class="fas fa-clock"></i> OMAD
+                </span>
+                <span class="filter-chip" onclick="toggleFilter('quick')" id="filterQuick">
+                    <i class="fas fa-bolt"></i> Quick Fix (<20 min)
+                </span>
+            </div>
+            
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Search recipes by ingredients, cuisine, or dietary needs...">
+                <button onclick="searchRecipes()"><i class="fas fa-search"></i> Search</button>
+            </div>
+            
+            <div id="recipeGrid" class="recipe-grid"></div>
+        </div>
+        
+        <!-- MOLECULAR MATCHMAKER TAB -->
+        <div id="molecular" class="tab-pane">
+            <div class="molecular-container">
+                <h2><i class="fas fa-dna"></i> Molecular Matchmaker</h2>
+                <p style="color: var(--text-secondary); margin-bottom: 20px;">
+                    Analyzing molecular fingerprints of 25,595 flavor compounds from FlavorDB2
+                </p>
+                
+                <div class="ingredient-selector">
+                    <label>Select High-Sodium Ingredient:</label>
+                    <select id="riskyIngredient">
+                        <option value="Salt">Salt (Sodium Chloride)</option>
+                        <option value="Soy Sauce">Soy Sauce</option>
+                        <option value="Fish Sauce">Fish Sauce</option>
+                        <option value="Bouillon">Bouillon Cubes</option>
+                        <option value="Processed Cheese">Processed Cheese</option>
+                        <option value="Monosodium Glutamate">MSG</option>
+                    </select>
+                </div>
+                
+                <button class="analyze-btn" onclick="analyzeMolecularMatch()">
+                    <i class="fas fa-flask"></i> Analyze Molecular Similarity
+                </button>
+                
+                <div id="heroResult" style="display: none;">
+                    <div class="hero-result">
+                        <h3><i class="fas fa-trophy"></i> Flavor Hero Found!</h3>
+                        <div class="hero-name" id="heroName">Shiitake Mushroom</div>
+                        <div>
+                            <span class="similarity-badge" id="similarityScore">92% Tanimoto Similarity</span>
+                        </div>
+                        <p style="margin-top: 15px; color: var(--text-secondary);">
+                            This flavor hero provides similar umami profile with 70% less sodium.
+                        </p>
+                    </div>
+                </div>
+                
+                <div id="radarChart"></div>
+            </div>
+        </div>
+        
+        <!-- NUTRITION DASHBOARD TAB -->
+        <div id="nutrition" class="tab-pane">
+            <div class="dashboard-grid">
+                <div class="dashboard-card">
+                    <h3><i class="fas fa-dumbbell"></i> Daily Protein Progress</h3>
+                    <div class="protein-progress">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="proteinProgress" style="width: 64%"></div>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span id="currentProtein">32g</span>
+                            <span>/ 50g target</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="dashboard-card">
+                    <h3><i class="fas fa-heartbeat"></i> Sodium Monitor</h3>
+                    <div class="metric-row">
+                        <span class="metric-label">Current</span>
+                        <span class="metric-value" id="currentSodium">1240 mg</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Daily Limit</span>
+                        <span class="metric-value warning-text">1500 mg</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Remaining</span>
+                        <span class="metric-value success-text" id="remainingSodium">260 mg</span>
+                    </div>
+                </div>
+                
+                <div class="dashboard-card">
+                    <h3><i class="fas fa-bolt"></i> Energy & Lipids</h3>
+                    <div class="metric-row">
+                        <span class="metric-label">Energy</span>
+                        <span class="metric-value" id="currentEnergy">1850 kcal</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Lipids</span>
+                        <span class="metric-value" id="currentLipids">52 g</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="dashboard-card">
+                <h3><i class="fas fa-chart-line"></i> Weekly Sodium Trends</h3>
+                <canvas id="weeklyChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- MEAL PLANNING TAB -->
+        <div id="mealplan" class="tab-pane">
+            <div class="plan-controls">
+                <select id="cuisinePreference">
+                    <option value="any">Any Cuisine</option>
+                    <option value="mediterranean">Mediterranean</option>
+                    <option value="asian">Asian</option>
+                    <option value="american">American</option>
+                    <option value="latin">Latin</option>
+                </select>
+                
+                <div class="sodium-slider">
+                    <label>Max Sodium/Meal: <span id="sodiumValue">600</span> mg</label>
+                    <input type="range" id="maxSodium" min="400" max="1000" value="600" step="10" oninput="updateSodiumLabel(this.value)">
+                </div>
+                
+                <button class="analyze-btn" onclick="generateMealPlan()">
+                    <i class="fas fa-magic"></i> Generate Weekly Plan
+                </button>
+            </div>
+            
+            <div id="mealPlanGrid" class="week-grid"></div>
+            
+            <div id="weeklyTotals" class="weekly-totals" style="display: none;">
+                <h3>Weekly Nutrition Summary</h3>
+                <div class="totals-row" id="weeklyTotalsContent"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Main JavaScript -->
+    <script src="js/app.js"></script>
+</body>
+</html>
